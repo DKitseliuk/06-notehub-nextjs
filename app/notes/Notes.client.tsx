@@ -13,7 +13,6 @@ import Pagination from '@/components/Pagination/Pagination';
 import NoteList from '@/components/NoteList/NoteList';
 import Modal from '@/components/Modal/Modal';
 import NoteForm from '@/components/NoteForm/NoteForm';
-import { useRouter, useSearchParams } from 'next/navigation';
 
 type NotesClientProps = {
   readonly page: number;
@@ -22,6 +21,8 @@ type NotesClientProps = {
 
 const NotesClient = ({ page, query }: NotesClientProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(page);
+  const [currentQuery, setCurrentQuery] = useState(query);
 
   function openModal(): void {
     setIsModalOpen(true);
@@ -32,8 +33,8 @@ const NotesClient = ({ page, query }: NotesClientProps) => {
   }
 
   const { data, isSuccess } = useQuery({
-    queryKey: ['notes', page, query],
-    queryFn: () => fetchNotes(page, query),
+    queryKey: ['notes', currentPage, currentQuery],
+    queryFn: () => fetchNotes(currentPage, currentQuery),
     placeholderData: keepPreviousData,
     refetchOnMount: false,
   });
@@ -44,15 +45,10 @@ const NotesClient = ({ page, query }: NotesClientProps) => {
     }
   }, [isSuccess, data]);
 
-  const router = useRouter();
-  const searchParams = useSearchParams();
-
   const handleChangeQuery = useDebouncedCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
-      const params = new URLSearchParams(searchParams.toString());
-      params.set('query', event.target.value.trim());
-      params.set('page', '1');
-      router.push(`?${params.toString()}`);
+      setCurrentPage(1);
+      setCurrentQuery(event.target.value.trim());
     },
     1000
   );
@@ -64,7 +60,13 @@ const NotesClient = ({ page, query }: NotesClientProps) => {
     <div className={css.app}>
       <header className={css.toolbar}>
         <SearchBox onChange={handleChangeQuery} />
-        {totalPages > 1 && <Pagination page={page} totalPages={totalPages} />}
+        {totalPages > 1 && (
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            onChange={setCurrentPage}
+          />
+        )}
         <button className={css.button} onClick={openModal}>
           Create note +
         </button>
